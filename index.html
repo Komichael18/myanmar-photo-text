@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ပုံပေါ်မြန်မာစာ — Myanmar Photo Text</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Padauk:wght@400;700&family=Noto+Sans+Myanmar:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4efe6; --card:#fffdf8; --ink:#1d2a26; --muted:#6b7a72;
+    --teal:#0f766e; --teal-dark:#0b5a54; --amber:#f59e0b; --line:#e5dccb;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Padauk","Noto Sans Myanmar",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:20px 16px 6px;max-width:1180px;margin:0 auto}
+  header h1{margin:0;font-size:30px;line-height:1.25}
+  header p{margin:4px 0 0;color:var(--muted)}
+  .badge{display:inline-block;background:var(--amber);color:#3a2703;font-weight:700;
+    padding:2px 10px;border-radius:999px;font-size:13px;margin-bottom:8px}
+  main{max-width:1180px;margin:0 auto;padding:14px 16px 30px;
+    display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);gap:16px}
+  @media(max-width:860px){main{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  .preview-wrap{background:#14312c;border-radius:var(--radius);padding:14px}
+  .preview-top{display:flex;justify-content:space-between;color:#cfe8e2;font-size:14px;margin-bottom:10px}
+  canvas#stage{display:block;width:100%;height:auto;border-radius:10px;background:#222;touch-action:none;cursor:grab}
+  canvas#stage:active{cursor:grabbing}
+  .hint{color:#9fc6bd;font-size:14px;margin:10px 2px 0}
+  label{display:block;font-weight:700;margin:14px 0 6px}
+  label:first-child{margin-top:0}
+  textarea,input[type=text],select{width:100%;padding:10px 12px;border:1px solid var(--line);
+    border-radius:10px;font:inherit;background:#fff;color:var(--ink)}
+  textarea{resize:vertical;min-height:74px;line-height:1.6}
+  input[type=range]{width:100%;accent-color:var(--teal)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .row>*{flex:1}
+  button{font:inherit;font-weight:700;border:1px solid var(--line);background:#fff;color:var(--ink);
+    border-radius:10px;padding:10px 14px;cursor:pointer}
+  button:hover{border-color:var(--teal)}
+  button.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+  button.primary:hover{background:var(--teal-dark)}
+  button.amber{background:var(--amber);border-color:var(--amber);color:#3a2703}
+  button.danger{color:#b42318}
+  button.active{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .swatches{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .swatch{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);padding:0;flex:none}
+  .swatch.active{border-color:var(--teal);outline:2px solid var(--teal);outline-offset:2px}
+  input[type=color]{width:48px;height:38px;border:1px solid var(--line);border-radius:10px;padding:2px;background:#fff}
+  .check{display:flex;align-items:center;gap:8px;font-weight:400;margin:10px 0 0;cursor:pointer}
+  .check input{width:20px;height:20px;accent-color:var(--teal)}
+  .layers{display:flex;gap:8px;flex-wrap:wrap}
+  .layer-chip{padding:7px 12px;border-radius:999px;font-size:14px;max-width:170px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .val{color:var(--teal);font-weight:700}
+  .note{color:var(--muted);font-size:14px;line-height:1.6}
+  .prompt-card{max-width:1180px;margin:0 auto 34px;padding:0 16px}
+  footer{max-width:1180px;margin:0 auto;padding:0 16px 26px;color:var(--muted);
+    display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(80px);
+    background:#14312c;color:#fff;padding:10px 18px;border-radius:999px;transition:.25s;z-index:9}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<header>
+  <span class="badge">FREE CREATOR TOOL</span>
+  <h1>ပုံပေါ်မြန်မာစာ</h1>
+  <p>ပုံရွေး၊ မြန်မာစာထည့်၊ လိုချင်တဲ့နေရာကို ဆွဲရွှေ့ပြီး PNG / JPEG ထုတ်ပါ။ စာအလွှာ (layer) အများကြီးလည်း ထည့်လို့ရတယ်။</p>
+</header>
+
+<main>
+  <section class="preview-wrap">
+    <div class="preview-top"><span id="imgState">နမူနာပုံ</span><span id="sizeLabel">1080 × 1080 px</span></div>
+    <canvas id="stage" width="1080" height="1080" tabindex="0"
+      aria-label="ပုံ preview။ စာသားကို ဖိဆွဲရွှေ့နိုင်ပြီး မြှားခလုတ်များဖြင့်လည်း ရွှေ့နိုင်သည်"></canvas>
+    <p class="hint">စာပေါ်ဖိပြီး ဆွဲရွှေ့ပါ။ ကွန်ပျူတာမှာဆို canvas ကိုနှိပ်ပြီး မြှားခလုတ် (← ↑ ↓ →) နဲ့လည်း ရွှေ့လို့ရတယ်။</p>
+  </section>
+
+  <section class="card">
+    <label>ပုံအရွယ်အစား</label>
+    <select id="canvasSize">
+      <option value="1080x1080">စတုရမ်း 1080 × 1080 (Facebook post)</option>
+      <option value="1080x1350">ဒေါင်လိုက် 1080 × 1350 (Portrait post)</option>
+      <option value="1200x628">အလျားလိုက် 1200 × 628 (Link / cover)</option>
+      <option value="1080x1920">Story / Reels 1080 × 1920</option>
+      <option value="1640x924">Cover 1640 × 924</option>
+    </select>
+
+    <label>ကိုယ့်ပုံ</label>
+    <div class="row">
+      <button class="primary" id="uploadBtn" type="button">ကိုယ့်ပုံရွေးမယ်</button>
+      <button id="sampleBtn" type="button">နမူနာပုံ</button>
+    </div>
+    <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" hidden>
+    <p class="note">JPG, PNG, WebP ရတယ်။ ပုံနဲ့စာတွေ ဒီ browser ထဲမှာပဲ ပြင်တာမို့ server ပေါ် မတက်ပါဘူး။</p>
+
+    <label>ပုံထည့်ပုံ</label>
+    <div class="row">
+      <button type="button" data-fit="cover" class="fitBtn active">အပြည့်ဖြည့် (Cover)</button>
+      <button type="button" data-fit="contain" class="fitBtn">ပုံအကုန်ပါ (Contain)</button>
+    </div>
+    <label>နောက်ခံအရောင်</label>
+    <div class="swatches" id="bgSwatches"></div>
+
+    <label>စာအလွှာများ (Layers)</label>
+    <div class="layers" id="layerList"></div>
+    <div class="row" style="margin-top:8px">
+      <button type="button" id="addLayer">+ စာအလွှာထည့်</button>
+      <button type="button" id="dupLayer">ပွားမယ်</button>
+      <button type="button" id="delLayer" class="danger">ဖျက်မယ်</button>
+    </div>
+
+    <label for="textInput">ပုံပေါ်တင်မယ့်စာ</label>
+    <textarea id="textInput" rows="3"></textarea>
+
+    <label>ဖောင့်</label>
+    <select id="fontSel">
+      <option value="Padauk">Padauk (ဝိုင်းဝိုင်းလေး)</option>
+      <option value="Noto Sans Myanmar">Noto Sans Myanmar (သန့်သန့်လေး)</option>
+      <option value="system">ဖုန်း/ကွန်ပျူတာ ဖောင့်</option>
+    </select>
+    <label class="check"><input type="checkbox" id="boldChk"> စာလုံးအထူ (Bold)</label>
+
+    <label>စာလုံးအရွယ် <span class="val" id="sizeVal"></span></label>
+    <input type="range" id="sizeRange" min="24" max="180" step="1">
+    <label>စာအကျယ် (ပုံ % ) <span class="val" id="widthVal"></span></label>
+    <input type="range" id="widthRange" min="30" max="96" step="1">
+    <label>စာကြောင်းအကွာ <span class="val" id="lhVal"></span></label>
+    <input type="range" id="lhRange" min="110" max="200" step="5">
+
+    <label>စာသားအရောင်</label>
+    <div class="swatches" id="textSwatches"></div>
+
+    <label>စာညှိရန်</label>
+    <div class="row">
+      <button type="button" data-align="left" class="alignBtn">ဘယ်</button>
+      <button type="button" data-align="center" class="alignBtn">အလယ်</button>
+      <button type="button" data-align="right" class="alignBtn">ညာ</button>
+    </div>
+
+    <label class="check"><input type="checkbox" id="strokeChk"> စာသားအနားကွပ် (Outline)</label>
+    <div class="row" id="strokeRow">
+      <input type="color" id="strokeColor" value="#14312c" aria-label="အနားကွပ်အရောင်">
+      <input type="range" id="strokeRange" min="2" max="24" step="1" aria-label="အနားကွပ်အထူ">
+    </div>
+
+    <label class="check"><input type="checkbox" id="shadowChk"> အရိပ်ချ (Shadow)</label>
+    <label class="check"><input type="checkbox" id="pillChk"> စာနောက်ခံ ဘောင် (Background box)</label>
+    <div class="row" id="pillRow">
+      <input type="color" id="pillColor" value="#0f766e" aria-label="နောက်ခံဘောင်အရောင်">
+      <input type="range" id="pillRange" min="20" max="100" step="5" aria-label="နောက်ခံဘောင် ပွင့်လင်းမှု">
+    </div>
+
+    <label>နေရာ</label>
+    <div class="row">
+      <button type="button" id="centerBtn">အလယ်ထား</button>
+      <button type="button" id="resetBtn">နေရာပြန်ထား</button>
+    </div>
+
+    <label for="fileName">ဖိုင်အမည်</label>
+    <input type="text" id="fileName" value="myanmar-photo-text">
+    <div class="row" style="margin-top:12px">
+      <button type="button" class="primary" id="pngBtn">PNG သိမ်းမယ်</button>
+      <button type="button" class="amber" id="jpgBtn">JPEG သိမ်းမယ်</button>
+    </div>
+  </section>
+</main>
+
+<section class="prompt-card">
+  <div class="card">
+    <span class="badge">AI ပုံထုတ်ဖို့</span>
+    <h2 style="margin:4px 0">General Prompt</h2>
+    <p class="note">AI က မြန်မာစာကို မှန်အောင်မရေးနိုင်သေးလို့၊ စာမပါတဲ့ နောက်ခံပုံကို အရင်ထုတ်ပြီး ဒီ tool မှာ မြန်မာစာ တင်တာ အကောင်းဆုံးပဲ။ လိုချင်တဲ့ပုံအကြောင်း ရေးပြီး Prompt ကို ကူးယူပါ။</p>
+    <label for="ideaInput">လိုချင်တဲ့ပုံ အကြောင်း</label>
+    <textarea id="ideaInput" rows="2" placeholder="ဥပမာ — မနက်ခင်း လက်ဖက်ရည်ဆိုင်၊ စားပွဲပေါ်မှာ လက်ဖက်ရည်ခွက်နဲ့ မုန့်ဟင်းခါး ပန်းကန်"></textarea>
+    <label>စာထားမယ့်နေရာ</label>
+    <select id="promptPos">
+      <option value="the top">အပေါ်ဘက်</option>
+      <option value="the bottom">အောက်ဘက်</option>
+      <option value="the left side">ဘယ်ဘက်</option>
+      <option value="the right side">ညာဘက်</option>
+      <option value="whichever side keeps the subject unobstructed and the composition balanced">AI ကိုယ်တိုင် ရွေးပါစေ</option>
+    </select>
+    <label for="promptOut">ကူးယူရမယ့် Prompt</label>
+    <textarea id="promptOut" rows="4" readonly></textarea>
+    <div class="row" style="margin-top:10px">
+      <button type="button" class="primary" id="copyPrompt">Prompt ကူးမယ်</button>
+    </div>
+  </div>
+</section>
+
+<footer><span>ပုံပေါ်မြန်မာစာ</span><span>အကောင့်မလို · အခမဲ့ · browser ထဲမှာပဲ အလုပ်လုပ်တယ်</span></footer>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+if(!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){
+    r=Math.min(r,w/2,h/2); this.moveTo(x+r,y);
+    this.arcTo(x+w,y,x+w,y+h,r); this.arcTo(x+w,y+h,x,y+h,r);
+    this.arcTo(x,y+h,x,y,r); this.arcTo(x,y,x+w,y,r); this.closePath();
+  };
+}
+const $ = id => document.getElementById(id);
+const canvas = $("stage"), ctx = canvas.getContext("2d");
+
+const PRESETS = ["#fff6df","#ffffff","#111111","#facc15","#f59e0b","#0f766e","#dc2626","#2563eb"];
+const BG_PRESETS = ["#14312c","#1e293b","#7c2d12","#831843","#f4efe6","#ffffff","#0f766e","#111111"];
+
+let img = null;              // uploaded HTMLImageElement or null = sample
+let fit = "cover";
+let bgColor = "#14312c";
+let selected = 0;
+let boxes = [];              // hit boxes per layer, rebuilt each draw
+
+function newLayer(text, y){
+  return { text:text, x:0.5, y:y, size:84, widthPct:86, lineHeight:1.35,
+    color:"#fff6df", align:"center", font:"Padauk", bold:true,
+    stroke:true, strokeColor:"#14312c", strokeWidth:10,
+    shadow:true, pill:false, pillColor:"#0f766e", pillOpacity:0.85 };
+}
+let layers = [ newLayer("ကော်ဖီတစ်ခွက်နဲ့\nနေ့သစ်ကိုစမယ်", 0.22) ];
+
+/* ---------- persistence (settings only, not the photo) ---------- */
+function save(){
+  try{ localStorage.setItem("mmPhotoText", JSON.stringify(
+    {layers, fit, bgColor, size:$("canvasSize").value, name:$("fileName").value})); }catch(e){}
+}
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem("mmPhotoText")||"null");
+    if(!s) return;
+    if(Array.isArray(s.layers) && s.layers.length) layers = s.layers;
+    fit = s.fit || fit; bgColor = s.bgColor || bgColor;
+    if(s.size) $("canvasSize").value = s.size;
+    if(s.name) $("fileName").value = s.name;
+  }catch(e){}
+}
+
+/* ---------- drawing ---------- */
+function fontOf(l){
+  const fam = l.font==="system" ? "system-ui,sans-serif" : `"${l.font}","Noto Sans Myanmar",sans-serif`;
+  return `${l.bold?700:400} ${l.size}px ${fam}`;
+}
+function wrapLines(l){
+  ctx.font = fontOf(l);
+  const maxW = canvas.width * l.widthPct/100;
+  const out = [];
+  for(const para of String(l.text).split("\n")){
+    if(!para){ out.push(""); continue; }
+    let line = "";
+    const words = para.split(/(\s+)/);
+    for(const w of words){
+      if(ctx.measureText(line+w).width <= maxW || !line){ line += w; continue; }
+      out.push(line.trimEnd()); line = w.trimStart();
+      // a single very long word: break by grapheme clusters
+      while(ctx.measureText(line).width > maxW && line.length > 1){
+        let cut = line.length-1;
+        while(cut>1 && ctx.measureText(line.slice(0,cut)).width > maxW) cut--;
+        out.push(line.slice(0,cut)); line = line.slice(cut);
+      }
+    }
+    out.push(line.trimEnd());
+  }
+  return out.length ? out : [""];
+}
+function drawSample(){
+  const w=canvas.width,h=canvas.height;
+  const g=ctx.createLinearGradient(0,0,0,h);
+  g.addColorStop(0,"#134e4a"); g.addColorStop(.62,"#0f766e"); g.addColorStop(1,"#f59e0b");
+  ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+  ctx.fillStyle="#fde68a";
+  ctx.beginPath(); ctx.arc(w*0.5,h*0.52,Math.min(w,h)*0.21,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle="rgba(20,49,44,.92)";
+  ctx.beginPath(); ctx.ellipse(w*0.5,h*0.9,w*0.72,h*0.24,0,Math.PI,0); ctx.fill();
+  // simple cup
+  const cw=Math.min(w,h)*0.3, ch=cw*0.62, cx=w/2-cw/2, cy=h*0.66;
+  ctx.fillStyle="#fff6df";
+  ctx.beginPath(); ctx.roundRect(cx,cy,cw,ch,26); ctx.fill();
+  ctx.strokeStyle="#fff6df"; ctx.lineWidth=cw*0.07;
+  ctx.beginPath(); ctx.arc(cx+cw+cw*0.1,cy+ch/2,ch*0.32,-Math.PI/2,Math.PI/2); ctx.stroke();
+  ctx.fillStyle="#92400e";
+  ctx.beginPath(); ctx.ellipse(w/2,cy+8,cw*0.44,16,0,0,Math.PI*2); ctx.fill();
+}
+function drawImage(){
+  ctx.fillStyle=bgColor; ctx.fillRect(0,0,canvas.width,canvas.height);
+  if(!img){ drawSample(); return; }
+  const s = fit==="cover"
+    ? Math.max(canvas.width/img.width, canvas.height/img.height)
+    : Math.min(canvas.width/img.width, canvas.height/img.height);
+  const w=img.width*s, h=img.height*s;
+  ctx.drawImage(img,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
+}
+function draw(forExport){
+  drawImage();
+  boxes = [];
+  layers.forEach((l,i)=>{
+    const lines = wrapLines(l);
+    ctx.font = fontOf(l);
+    const lineH = l.size * l.lineHeight;
+    const textW = Math.max(...lines.map(t=>ctx.measureText(t).width), 1);
+    const textH = lineH * lines.length;
+    const cx = l.x*canvas.width, top = l.y*canvas.height - textH/2;
+    const left = l.align==="left" ? cx-textW/2 : l.align==="right" ? cx-textW/2 : cx-textW/2;
+    boxes.push({x:left-16,y:top-10,w:textW+32,h:textH+20});
+
+    if(l.pill){
+      ctx.save();
+      ctx.globalAlpha = l.pillOpacity; ctx.fillStyle = l.pillColor;
+      ctx.beginPath(); ctx.roundRect(left-30, top-18, textW+60, textH+36, 28); ctx.fill();
+      ctx.restore();
+    }
+    ctx.textAlign = l.align; ctx.textBaseline = "middle";
+    const tx = l.align==="left" ? left : l.align==="right" ? left+textW : cx;
+    lines.forEach((t,j)=>{
+      const ty = top + lineH*(j+0.5);
+      ctx.save();
+      if(l.shadow){ ctx.shadowColor="rgba(0,0,0,.45)"; ctx.shadowBlur=14; ctx.shadowOffsetY=5; }
+      if(l.stroke){
+        ctx.lineWidth=l.strokeWidth; ctx.strokeStyle=l.strokeColor;
+        ctx.lineJoin="round"; ctx.miterLimit=2; ctx.strokeText(t,tx,ty);
+      }
+      ctx.fillStyle=l.color; ctx.fillText(t,tx,ty);
+      ctx.restore();
+    });
+    if(!forExport && i===selected){
+      ctx.save(); ctx.strokeStyle="#f59e0b"; ctx.lineWidth=3; ctx.setLineDash([12,9]);
+      const b=boxes[i]; ctx.strokeRect(b.x,b.y,b.w,b.h); ctx.restore();
+    }
+  });
+  $("sizeLabel").textContent = `${canvas.width} × ${canvas.height} px`;
+}
+
+/* ---------- controls sync ---------- */
+function cur(){ return layers[selected]; }
+function syncControls(){
+  const l=cur();
+  $("textInput").value=l.text; $("fontSel").value=l.font; $("boldChk").checked=l.bold;
+  $("sizeRange").value=l.size; $("sizeVal").textContent=l.size;
+  $("widthRange").value=l.widthPct; $("widthVal").textContent=l.widthPct+"%";
+  $("lhRange").value=Math.round(l.lineHeight*100); $("lhVal").textContent=l.lineHeight.toFixed(2);
+  $("strokeChk").checked=l.stroke; $("strokeColor").value=l.strokeColor;
+  $("strokeRange").value=l.strokeWidth; $("shadowChk").checked=l.shadow;
+  $("pillChk").checked=l.pill; $("pillColor").value=l.pillColor;
+  $("pillRange").value=Math.round(l.pillOpacity*100);
+  document.querySelectorAll(".alignBtn").forEach(b=>b.classList.toggle("active",b.dataset.align===l.align));
+  document.querySelectorAll(".fitBtn").forEach(b=>b.classList.toggle("active",b.dataset.fit===fit));
+  buildSwatches(); buildLayerList();
+}
+function refresh(){ draw(false); save(); }
+function buildLayerList(){
+  const box=$("layerList"); box.innerHTML="";
+  layers.forEach((l,i)=>{
+    const b=document.createElement("button"); b.type="button";
+    b.className="layer-chip"+(i===selected?" active":"");
+    b.textContent=(i+1)+". "+(l.text.split("\n")[0]||"(စာမရှိ)");
+    b.onclick=()=>{selected=i; syncControls(); draw(false);};
+    box.appendChild(b);
+  });
+}
+function swatchRow(el, colors, current, onPick, customVal){
+  el.innerHTML="";
+  colors.forEach(c=>{
+    const b=document.createElement("button"); b.type="button";
+    b.className="swatch"+(c.toLowerCase()===String(current).toLowerCase()?" active":"");
+    b.style.background=c; b.title=c; b.setAttribute("aria-label",c);
+    b.onclick=()=>onPick(c); el.appendChild(b);
+  });
+  const inp=document.createElement("input"); inp.type="color"; inp.value=customVal;
+  inp.setAttribute("aria-label","ကိုယ်ပိုင်အရောင်");
+  inp.oninput=()=>onPick(inp.value); el.appendChild(inp);
+}
+function buildSwatches(){
+  swatchRow($("textSwatches"),PRESETS,cur().color,c=>{cur().color=c;buildSwatches();refresh();},cur().color);
+  swatchRow($("bgSwatches"),BG_PRESETS,bgColor,c=>{bgColor=c;buildSwatches();refresh();},bgColor);
+}
+
+/* ---------- events ---------- */
+$("canvasSize").onchange=e=>{
+  const [w,h]=e.target.value.split("x").map(Number);
+  canvas.width=w; canvas.height=h; refresh();
+};
+$("uploadBtn").onclick=()=>$("fileInput").click();
+$("fileInput").onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const url=URL.createObjectURL(f); const im=new Image();
+  im.onload=()=>{ img=im; $("imgState").textContent=f.name; refresh(); toast("ပုံထည့်ပြီးပြီ"); };
+  im.onerror=()=>toast("ပုံဖွင့်လို့မရဘူး၊ တခြားပုံ စမ်းကြည့်ပါ");
+  im.src=url;
+};
+$("sampleBtn").onclick=()=>{ img=null; $("imgState").textContent="နမူနာပုံ"; refresh(); };
+document.querySelectorAll(".fitBtn").forEach(b=>b.onclick=()=>{fit=b.dataset.fit;syncControls();refresh();});
+
+$("addLayer").onclick=()=>{
+  layers.push(newLayer("စာအသစ်", Math.min(0.85, 0.3+layers.length*0.16)));
+  selected=layers.length-1; syncControls(); refresh();
+};
+$("dupLayer").onclick=()=>{
+  const c=JSON.parse(JSON.stringify(cur())); c.y=Math.min(0.95,c.y+0.07);
+  layers.splice(selected+1,0,c); selected++; syncControls(); refresh();
+};
+$("delLayer").onclick=()=>{
+  if(layers.length===1){ toast("စာအလွှာ အနည်းဆုံး တစ်ခု ထားရမယ်"); return; }
+  layers.splice(selected,1); selected=Math.max(0,selected-1); syncControls(); refresh();
+};
+
+$("textInput").oninput=e=>{cur().text=e.target.value; buildLayerList(); refresh();};
+$("fontSel").onchange=e=>{cur().font=e.target.value; ensureFont(); refresh();};
+$("boldChk").onchange=e=>{cur().bold=e.target.checked; ensureFont(); refresh();};
+$("sizeRange").oninput=e=>{cur().size=+e.target.value; $("sizeVal").textContent=e.target.value; refresh();};
+$("widthRange").oninput=e=>{cur().widthPct=+e.target.value; $("widthVal").textContent=e.target.value+"%"; refresh();};
+$("lhRange").oninput=e=>{cur().lineHeight=+e.target.value/100; $("lhVal").textContent=cur().lineHeight.toFixed(2); refresh();};
+document.querySelectorAll(".alignBtn").forEach(b=>b.onclick=()=>{cur().align=b.dataset.align;syncControls();refresh();});
+$("strokeChk").onchange=e=>{cur().stroke=e.target.checked;refresh();};
+$("strokeColor").oninput=e=>{cur().strokeColor=e.target.value;refresh();};
+$("strokeRange").oninput=e=>{cur().strokeWidth=+e.target.value;refresh();};
+$("shadowChk").onchange=e=>{cur().shadow=e.target.checked;refresh();};
+$("pillChk").onchange=e=>{cur().pill=e.target.checked;refresh();};
+$("pillColor").oninput=e=>{cur().pillColor=e.target.value;refresh();};
+$("pillRange").oninput=e=>{cur().pillOpacity=+e.target.value/100;refresh();};
+$("centerBtn").onclick=()=>{cur().x=0.5;cur().y=0.5;refresh();};
+$("resetBtn").onclick=()=>{cur().x=0.5;cur().y=selected===0?0.22:0.5;refresh();};
+$("fileName").oninput=save;
+
+/* drag */
+let drag=null;
+function pos(e){
+  const r=canvas.getBoundingClientRect();
+  return { x:(e.clientX-r.left)*canvas.width/r.width,
+           y:(e.clientY-r.top)*canvas.height/r.height };
+}
+canvas.addEventListener("pointerdown",e=>{
+  const p=pos(e);
+  for(let i=boxes.length-1;i>=0;i--){
+    const b=boxes[i];
+    if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h){
+      selected=i; syncControls();
+      drag={dx:p.x-layers[i].x*canvas.width, dy:p.y-layers[i].y*canvas.height};
+      canvas.setPointerCapture(e.pointerId); draw(false); return;
+    }
+  }
+});
+canvas.addEventListener("pointermove",e=>{
+  if(!drag) return; const p=pos(e), l=cur();
+  l.x=Math.min(1,Math.max(0,(p.x-drag.dx)/canvas.width));
+  l.y=Math.min(1,Math.max(0,(p.y-drag.dy)/canvas.height));
+  draw(false);
+});
+canvas.addEventListener("pointerup",()=>{drag=null;save();});
+canvas.addEventListener("keydown",e=>{
+  const step=e.shiftKey?0.02:0.005, l=cur(); let used=true;
+  if(e.key==="ArrowLeft")l.x-=step; else if(e.key==="ArrowRight")l.x+=step;
+  else if(e.key==="ArrowUp")l.y-=step; else if(e.key==="ArrowDown")l.y+=step;
+  else used=false;
+  if(used){e.preventDefault();l.x=Math.min(1,Math.max(0,l.x));l.y=Math.min(1,Math.max(0,l.y));refresh();}
+});
+
+/* export */
+function exportImg(type){
+  draw(true);
+  const name=($("fileName").value.trim()||"myanmar-photo-text")+(type==="image/png"?".png":".jpg");
+  canvas.toBlob(blob=>{
+    draw(false);
+    if(!blob){ toast("ထုတ်လို့မရဘူး၊ ထပ်စမ်းကြည့်ပါ"); return; }
+    // Android WebView bridge (Zippy Lite APK) cannot save blob: downloads
+    if(window.AndroidSaver && (AndroidSaver.saveFile||AndroidSaver.saveVideo)){
+      const r=new FileReader();
+      r.onload=()=>{ const b64=String(r.result).split(",")[1];
+        (AndroidSaver.saveFile||AndroidSaver.saveVideo).call(AndroidSaver,b64,name);
+        toast("ပုံသိမ်းပြီးပြီ"); };
+      r.readAsDataURL(blob); return;
+    }
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob); a.download=name; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    toast("ပုံသိမ်းပြီးပြီ");
+  }, type, 0.92);
+}
+$("pngBtn").onclick=()=>exportImg("image/png");
+$("jpgBtn").onclick=()=>exportImg("image/jpeg");
+
+/* AI prompt helper */
+function buildPrompt(){
+  const idea=$("ideaInput").value.trim();
+  const posTxt=$("promptPos").value;
+  $("promptOut").value =
+    (idea?idea+". ":"") +
+    "Create a clean background image with a clear, uncluttered empty area at "+posTxt+
+    " where a headline will be added later. Keep that area simple and low-detail so text stays readable. "+
+    "No text in any language, no letters, no numbers, no logos, no watermarks.";
+}
+$("ideaInput").oninput=buildPrompt;
+$("promptPos").onchange=buildPrompt;
+$("copyPrompt").onclick=async()=>{
+  try{ await navigator.clipboard.writeText($("promptOut").value); toast("Prompt ကူးပြီးပြီ"); }
+  catch(e){ $("promptOut").select(); document.execCommand("copy"); toast("Prompt ကူးပြီးပြီ"); }
+};
+
+let toastTimer;
+function toast(msg){
+  const t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),2200);
+}
+function ensureFont(){
+  if(document.fonts && document.fonts.load){
+    Promise.all([document.fonts.load('700 80px Padauk'),
+                 document.fonts.load('800 80px "Noto Sans Myanmar"')])
+      .then(()=>draw(false)).catch(()=>{});
+  }
+}
+
+/* init */
+load();
+const [iw,ih]=$("canvasSize").value.split("x").map(Number);
+canvas.width=iw; canvas.height=ih;
+selected=0; syncControls(); buildPrompt(); draw(false); ensureFont();
+</script>
+</body>
+</html>
